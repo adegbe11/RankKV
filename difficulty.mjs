@@ -1,3 +1,4 @@
+import names from "./region-names.json" with { type: "json" };
 const memo = new Map();
 const clean = (s) =>
   s
@@ -43,16 +44,26 @@ export function calculate(term, results) {
       : null;
   return { score, sites: list, strength, exact, rated: n };
 }
-export async function estimate(term) {
-  const k = term.toLowerCase(),
+export async function estimate(term, geo) {
+  const region = names[geo],
+    suffix = geo.toLowerCase() === "gb" ? "uk" : geo.toLowerCase();
+  const q = term.toLowerCase(),
+    local = clean(region);
+  const query = (" " + clean(q) + " ").includes(" " + local + " ")
+    ? q
+    : q + " " + region;
+  const k = geo + ":" + q,
     prev = memo.get(k);
   if (prev?.until > Date.now()) return prev.value;
   const url =
     "https://freeserp.ai/api.php?" +
-    new URLSearchParams({ index: "web", q: k, size: "30" });
+    new URLSearchParams({ index: "web", q: query, size: "50" });
+  const cacheKey =
+    "https://www.rankkv.com/api/difficulty?" +
+    new URLSearchParams({ q, geo, version: "3" });
   const store = globalThis.caches?.default;
   try {
-    const hit = await store?.match(url).catch(() => null);
+    const hit = await store?.match(cacheKey).catch(() => null);
     if (hit) return hit.json();
     const res = await fetch(url, {
       headers: {
@@ -65,7 +76,31 @@ export async function estimate(term) {
     const json = await res.json();
     if (!Array.isArray(json.results)) throw Error();
     const value = {
-      ...calculate(term, json.results),
+      ...calculate(
+        term,
+        json.results.filter((row) => {
+          const context =
+            " " + clean([row.title, row.snippet, row.url].join(" ")) + " ";
+          const tokens = clean(q).split(" ").filter(Boolean);
+          if (
+            !tokens.length ||
+            tokens.filter((t) => context.includes(t)).length <
+              Math.ceil(tokens.length * 0.7)
+          )
+            return false;
+          let host = "";
+          try {
+            host = new URL(row.url).hostname;
+          } catch {
+            return false;
+          }
+          return (
+            context.includes(" " + local + " ") || host.endsWith("." + suffix)
+          );
+        }),
+      ),
+      geo,
+      query,
       checked: new Date().toISOString(),
     };
     if (memo.size >= 400) memo.delete(memo.keys().next().value);
@@ -73,7 +108,7 @@ export async function estimate(term) {
     if (store)
       await store
         .put(
-          url,
+          cacheKey,
           Response.json(value, {
             headers: { "Cache-Control": "public, max-age=3600" },
           }),

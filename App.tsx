@@ -378,7 +378,7 @@ export default function App() {
                 <h1>
                   Find keywords that <em>rank.</em>
                 </h1>
-                <p>Explore real Google searches for free. No account needed.</p>
+                <p>Explore keywords for free. Use public search terms only.</p>
               </>
             )}
             <form
@@ -391,7 +391,7 @@ export default function App() {
               <input
                 ref={input}
                 aria-label="Keyword"
-                placeholder="Enter a keyword or topic"
+                placeholder="Enter a public keyword or topic"
                 required
                 maxLength={100}
                 value={query}
@@ -432,6 +432,7 @@ export default function App() {
             {ideas && (
               <Overview
                 change={country}
+                explore={run}
                 key={geo + seed}
                 term={seed}
                 geo={geo}

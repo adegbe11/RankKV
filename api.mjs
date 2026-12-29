@@ -52,7 +52,7 @@ export async function api(url, env = {}) {
       q.length <= 100 &&
       markets.includes(country)
     )
-      return json(await estimate(q));
+      return json(await estimate(q, country));
     if (url.pathname === "/api/links")
       return json(await links(q, url.searchParams.get("lang") || "en"));
     if (url.pathname === "/api/trends") {

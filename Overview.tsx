@@ -1,3 +1,4 @@
+import { lookup, type Live } from "./live-volume";
 import React, { useEffect, useState } from "react";
 import { intent } from "./research";
 import { Globe2, ChevronDown, ChartNoAxesCombined } from "lucide-react";
@@ -44,11 +45,23 @@ export default function Overview({
   term,
   geo,
   change,
+  explore,
 }: {
   term: string;
   geo: string;
   change: (c: string) => void;
+  explore: (q: string) => void;
 }) {
+  const [live, setLive] = useState<Live>();
+  useEffect(() => {
+    let mounted = true;
+    lookup(term, geo).then((v) => {
+      if (mounted) setLive(v);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [term, geo]);
   const [m, refresh] = useLookup<Data>("metrics", term, geo);
   const [d, again] = useLookup<Score>("difficulty", term, geo);
   const months = m?.history?.filter(([, n]) => Number.isFinite(n)) || [];
@@ -62,13 +75,21 @@ export default function Overview({
         <div>
           Monthly searches
           <strong>
-            {m === undefined
-              ? "Checking…"
-              : m?.volume != null
-                ? fmt(m.volume)
-                : "Unavailable"}
+            {live?.volume != null
+              ? fmt(live.volume)
+              : !live || m === undefined
+                ? "Checking…"
+                : m?.volume != null
+                  ? fmt(m.volume)
+                  : "Unavailable"}
           </strong>
-          {m === null ? (
+          {live?.volume != null ? (
+            <span>
+              SEOdata.dev estimate {live.date ? "· " + live.date : ""}
+            </span>
+          ) : !live ? (
+            ""
+          ) : m === null ? (
             <button onClick={refresh}>Retry lookup</button>
           ) : m === undefined ? (
             ""
@@ -77,29 +98,31 @@ export default function Overview({
           ) : m.source === "Mangools" ? (
             "Mangools · 12-month average"
           ) : (
-            "No estimate for this market"
+            live.status
           )}
         </div>
         <div>
-          RankKV difficulty · Global
+          {d && d.score == null && d.sites.length
+            ? "Titles targeting this phrase"
+            : "RankKV difficulty"}{" "}
+          · {geo}
           <strong>
             {d === undefined
               ? "Checking…"
               : d?.score != null
                 ? d.score + " / 100"
-                : "Unavailable"}
+                : d?.sites.length
+                  ? d.exact + " of " + d.sites.length
+                  : "Unavailable"}
           </strong>
           {d === null ? (
             <button onClick={again}>Retry web analysis</button>
           ) : d === undefined ? (
             ""
           ) : d.score != null ? (
-            "Estimated from " + d.sites.length + " competing sites"
+            "Country proxy · " + d.sites.length + " sites"
           ) : d.sites.length ? (
-            d.exact +
-            " of " +
-            d.sites.length +
-            " titles match · Too few ratings"
+            "Insufficient ratings for difficulty"
           ) : (
             "Too few rated results"
           )}
@@ -108,11 +131,38 @@ export default function Overview({
           Search intent<strong>{intent(term)}</strong>Estimated from phrasing
         </div>
       </div>
+      <p>
+        Monthly estimates via{" "}
+        <a href="https://www.seodata.dev/" target="_blank" rel="noreferrer">
+          SEOdata.dev
+        </a>{" "}
+        · 20 free requests per IP daily. Your browser sends the phrase and
+        market directly.{" "}
+        {live && live.status !== "ok" && m?.volume != null
+          ? "Showing the saved estimate."
+          : ""}
+      </p>
+      {live?.similar?.length ? (
+        <details open className="intel">
+          <summary>
+            Related monthly searches · {names.of(geo)}
+            <ChevronDown size={16} />
+          </summary>
+          <div className="compare">
+            {live.similar.map((s, i) => (
+              <button key={i} onClick={() => explore(s.keyword)}>
+                {s.keyword}
+                <b>{fmt(s.volume)}</b>
+              </button>
+            ))}
+          </div>
+        </details>
+      ) : null}
       {months.length > 0 && (
         <div className="monthChart">
           <h3>
             <ChartNoAxesCombined size={17} />
-            Monthly search history
+            Historical Google Ads estimates · Nov 2025 – Oct 2026
           </h3>
           <div>
             {months.map(([date, n]) => (
@@ -138,7 +188,7 @@ export default function Overview({
         <details className="intel">
           <summary>
             <Globe2 size={16} />
-            Compare {options.length} markets
+            Compare {options.length} markets · Nov 2026 snapshot
             <ChevronDown size={16} />
           </summary>
           <div className="compare">
@@ -158,7 +208,7 @@ export default function Overview({
             <ChevronDown size={16} />
           </summary>
           <p>
-            RankKV estimates competition across the web from{" "}
+            RankKV estimates competition from{" "}
             <a
               href="https://freeserp.ai/web-search-api"
               target="_blank"
@@ -166,11 +216,13 @@ export default function Overview({
             >
               FreeSerp
             </a>{" "}
-            results. The same score applies across countries. Google rankings
-            may differ.
+            results. We search the phrase with the country name and keep pages
+            mentioning {names.of(geo)} or using its country domain. This is a
+            market-specific proxy. Google rankings inside the country may
+            differ.
           </p>
           <p>
-            We use the first ten distinct hosts with titles in the top 30
+            We use the first ten distinct hosts with titles in the top 50
             results. Median domain rating contributes 70% and the share of
             titles containing the phrase contributes 30%. We require five hosts
             and three ratings. Missing ratings are excluded. Higher scores
