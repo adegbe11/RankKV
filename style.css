@@ -646,3 +646,94 @@ dialog a {
     padding: 20px;
   }
 }
+.marketName {
+  max-width: 145px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.intel {
+  border-top: 1px solid #dfe9e7;
+  margin-top: 18px;
+  padding-top: 16px;
+}
+.intel summary,
+.monthChart h3 {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  gap: 8px;
+  font-weight: 620;
+  cursor: pointer;
+}
+.intel summary svg:last-child {
+  margin-left: auto;
+}
+.intel[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.intel p {
+  font-size: 14px;
+}
+.compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 7px;
+  margin-top: 16px;
+}
+.compare button {
+  justify-content: space-between;
+  font-size: 13px;
+  border: 1px solid #def0eb;
+  border-radius: 10px;
+  padding: 12px;
+  background: white;
+}
+.compare button:disabled {
+  opacity: 1;
+  background: #c6f7e8;
+}
+.monthChart {
+  margin: 28px 0;
+}
+.monthChart > div {
+  display: flex;
+  gap: 8px;
+  align-items: end;
+  overflow: auto;
+}
+.monthChart > div > div {
+  flex: 1;
+  min-width: 40px;
+  text-align: center;
+  color: #506460;
+  font-size: 11px;
+}
+.monthChart b {
+  display: block;
+  width: 75%;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(#35ddb2, #068f7d);
+  margin: 7px auto;
+}
+.monthChart h3 {
+  cursor: auto;
+}
+.facts button {
+  color: #05765d;
+}
+@media (max-width: 680px) {
+  .marketName {
+    max-width: 96px;
+  }
+  .overview .sheet th {
+    min-width: 64px;
+    white-space: normal;
+  }
+  .overview .sheet td,
+  .overview .sheet th {
+    padding: 9px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+}

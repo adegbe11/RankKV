@@ -1,3 +1,7 @@
+import { estimate } from "./difficulty.mjs";
+import history from "./history.json" with { type: "json" };
+import volumes from "./volumes.json" with { type: "json" };
+import { markets } from "./markets.mjs";
 import { metric } from "./metrics.mjs";
 import { links } from "./links.mjs";
 const cache = new Map();
@@ -31,8 +35,24 @@ export async function api(url, env = {}) {
     });
   if (!/^[A-Z]{2}$/.test(country)) return json({}, 400);
   try {
-    if (url.pathname === "/api/metrics" && q && q.length <= 100)
-      return json(await metric(q, country, env));
+    if (url.pathname === "/api/metrics" && q && q.length <= 100) {
+      const k = q.toLowerCase().replace(/\s+/g, " ");
+      const stats = await metric(q, country, env);
+      return json({
+        ...stats,
+        history:
+          history.terms[k]?.[country]?.map((v, i) => [history.months[i], v]) ??
+          [],
+        markets: Object.hasOwn(volumes, k) ? volumes[k] : {},
+      });
+    }
+    if (
+      url.pathname === "/api/difficulty" &&
+      q &&
+      q.length <= 100 &&
+      markets.includes(country)
+    )
+      return json(await estimate(q));
     if (url.pathname === "/api/links")
       return json(await links(q, url.searchParams.get("lang") || "en"));
     if (url.pathname === "/api/trends") {

@@ -23,11 +23,15 @@ import { Row, readFile, trends, intent, number, advise } from "./research";
 import "@fontsource-variable/inter";
 import "./style.css";
 
-const countries =
+import { markets } from "./markets.mjs";
+const trendCountries =
   "US NG GB CA IN AU BR DE FR ZA JP AE AR AT BE BG CH CL CO CZ DK EG ES FI GR HK HU ID IE IL IT KE KR MX MY NL NO NZ PE PH PK PL PT RO SA SE SG TH TR TW UA VN".split(
     " ",
   );
 const names = new Intl.DisplayNames(["en"], { type: "region" });
+const countries = [...markets].sort((a, b) =>
+  names.of(a)!.localeCompare(names.of(b)!),
+);
 const id = (r: Row) => r.term.toLowerCase() + "-" + r.geo + "-" + r.source;
 const G = () => (
   <svg width="20" height="20" viewBox="0 0 24 24">
@@ -204,6 +208,14 @@ export default function App() {
     }
   }
   useEffect(() => {
+    if (home && !trendCountries.includes(geo)) {
+      data([]);
+      wait(false);
+      note(
+        "Trending searches are unavailable in this market. Enter a keyword above to research it.",
+      );
+      return;
+    }
     if (list || report) {
       wait(false);
       return;
@@ -308,7 +320,7 @@ export default function App() {
   const select = (
     <label className="region">
       <Globe2 size={17} />
-      {names.of(geo)}
+      <span className="marketName">{names.of(geo)}</span>
       <ChevronDown size={15} />
       <select
         aria-label="Country"
@@ -341,7 +353,7 @@ export default function App() {
           >
             Keyword Explorer
           </button>
-          
+
           <a className="toolnav" href="#tools">
             Tools <ChevronDown size={14} />
           </a>
@@ -417,7 +429,14 @@ export default function App() {
                 Back to trends
               </button>
             )}
-            {ideas && <Overview key={geo + seed} term={seed} geo={geo} />}
+            {ideas && (
+              <Overview
+                change={country}
+                key={geo + seed}
+                term={seed}
+                geo={geo}
+              />
+            )}
             <div className="heading">
               <div>
                 <h2>
@@ -797,4 +816,3 @@ export default function App() {
     </>
   );
 }
-
