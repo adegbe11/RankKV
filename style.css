@@ -310,10 +310,9 @@ p {
 }
 .row {
   display: grid;
-  grid-template-columns: 54px minmax(0, 2fr) minmax(0, 1.25fr) minmax(
-      0,
-      1fr
-    ) 85px;
+  grid-template-columns:
+    54px minmax(0, 2fr) minmax(0, 1.25fr) minmax(0, 1fr)
+    85px;
   align-items: center;
   padding: 0 25px;
   gap: 10px;
@@ -597,5 +596,53 @@ dialog a {
   }
   dialog section {
     padding: 26px;
+  }
+}
+.overview {
+  padding: 26px;
+  margin: 0 0 34px;
+  border: 1px solid #dfe9e7;
+  border-radius: 20px;
+  background: linear-gradient(115deg, #f3fcf9, #fff 70%);
+}
+.overview h2 {
+  margin: 12px 0 22px;
+  display: block;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.facts > div {
+  color: #586c6a;
+  font-size: 13px;
+  border-left: 2px solid #6fdfc0;
+  padding-left: 17px;
+}
+.facts strong {
+  display: block;
+  color: #11292c;
+  font-size: 24px;
+  letter-spacing: -0.9px;
+  margin: 8px 0;
+}
+.overview p {
+  font-size: 12px;
+  margin: 20px 0 0;
+}
+.overview a {
+  color: #05765d;
+  text-decoration: underline;
+}
+@media (max-width: 720px) {
+  .facts {
+    grid-template-columns: 1fr;
+  }
+  .facts strong {
+    font-size: 20px;
+  }
+  .overview {
+    padding: 20px;
   }
 }

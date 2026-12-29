@@ -40,7 +40,7 @@ try {
       ),
     ],
   ]) {
-    await p.locator(".import").click();
+    if(await p.locator(".tip button").count())await p.locator(".tip button").click();else await p.locator(".import").click();
     await p
       .locator("[type=file]")
       .setInputFiles({ name, buffer, mimeType: "application/octet-stream" });
@@ -53,3 +53,4 @@ try {
 } finally {
   await b.close();
 }
+

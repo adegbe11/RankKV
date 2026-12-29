@@ -68,7 +68,7 @@ export default {
       const backup = snapshots[u.searchParams.get("geo") || "US"];
       return r.ok || !backup ? r : Response.json(backup);
     }
-    if (u.pathname !== "/api/page") return api(u);
+    if (u.pathname !== "/api/page") return api(u,env);
     try {
       const doc = await read(new URL(u.searchParams.get("url")), env);
       const check = u.searchParams.get("check");
@@ -82,3 +82,4 @@ export default {
     }
   },
 };
+

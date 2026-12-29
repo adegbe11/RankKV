@@ -1,3 +1,4 @@
+import Overview from "./Overview";
 import { Studio, ToolsBar } from "./Studio";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -245,9 +246,7 @@ export default function App() {
       })
       .catch(() => {
         if (!ac.signal.aborted)
-          note(
-            "Google could not return data right now. Try again or import a report.",
-          );
+          note("Google could not return data right now. Please try again.");
       })
       .finally(() => {
         if (!ac.signal.aborted) wait(false);
@@ -342,12 +341,7 @@ export default function App() {
           >
             Keyword Explorer
           </button>
-          <button
-            className={"nav " + (report ? "active" : "")}
-            onClick={() => (imports.length ? go("report") : imp())}
-          >
-            Performance
-          </button>
+          
           <a className="toolnav" href="#tools">
             Tools <ChevronDown size={14} />
           </a>
@@ -358,8 +352,11 @@ export default function App() {
             <Bookmark size={17} />
             Saved{saved.length ? " · " + saved.length : ""}
           </button>
-          <button className="import" onClick={imp}>
-            <Upload size={16} /> Import<span> data</span>
+          <button
+            className="import"
+            onClick={() => (imports.length ? go("report") : imp())}
+          >
+            <ChartNoAxesCombined size={16} /> Reports
           </button>
         </nav>
         {!studio && (
@@ -397,7 +394,7 @@ export default function App() {
             {home && (
               <div className="samples">
                 Try <span>searching</span>
-                {["AI tools", "Running shoes", "Digital marketing"].map((t) => (
+                {["ChatGPT", "Running shoes", "Canva"].map((t) => (
                   <button key={t} onClick={() => run(t)}>
                     {t}
                     <ArrowUpRight size={13} />
@@ -420,6 +417,7 @@ export default function App() {
                 Back to trends
               </button>
             )}
+            {ideas && <Overview key={geo + seed} term={seed} geo={geo} />}
             <div className="heading">
               <div>
                 <h2>
@@ -433,7 +431,7 @@ export default function App() {
                       </small>
                     </>
                   ) : ideas ? (
-                    "Ideas for “" + seed + "”"
+                    "Related keywords"
                   ) : list ? (
                     "Saved keywords"
                   ) : gsc ? (
@@ -755,7 +753,7 @@ export default function App() {
                   "% CTR"
                 : detail.volume
                   ? "Average monthly searches: " + detail.volume
-                  : "Suggested by Google. Monthly volume has not been measured."}
+                  : "Google suggestion. Explore this keyword to check available metrics."}
           </p>
           <strong>What to do next</strong>
           <p>{advise(detail)}</p>
@@ -799,3 +797,4 @@ export default function App() {
     </>
   );
 }
+

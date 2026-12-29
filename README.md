@@ -22,3 +22,6 @@ Search Console query ZIP/CSV or Keyword Planner CSV data is processed in the bro
 
 ## Cloudflare Pages production
 Run node snapshot.mjs and npm run build:pages. Direct-upload dist as a Pages advanced-mode project. edge.mjs handles API routes and static assets. If Trends is unavailable, the UI labels the last build snapshot with its timestamp. Refresh the snapshot on release. No Git integration or Vercel functions are needed for Pages.
+## Automatic keyword metrics
+RankKV checks /api/metrics for the submitted query and market. volumes.json is a filtered and reorganized subset of Cleanor Search Index, November 2026 snapshot, by Cleanor (https://github.com/cleanor-app/search-index), licensed CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Regenerate with node volume-data.mjs. Only single-key terms are matched. No advertiser competition value is used as organic difficulty.
+Optional Cloudflare Pages secret MANGOOLS_TOKEN enables a KWFinder keyword-imports call per uncached search. Before enabling, verify authorization for public display, account limits and cost controls, and apply per-client abuse limits. Missing values remain unavailable. This integration has not been tested with a live token.

@@ -45,7 +45,7 @@ const tools = [
   ["AI mentions", "Review brand mentions in saved AI answers.", NotebookPen],
   ["Live backlinks", "Find public links from Wikipedia articles.", Link2],
   [
-    "Monthly volume",
+    "Volume reports",
     "Explore real Google Ads estimates from a CSV.",
     ChartSpline,
   ],
@@ -72,7 +72,7 @@ function download(rows: any[]) {
 export function ToolsBar() {
   return (
     <div className="kitbar">
-      {[0, 11, 12, 13, -1].map((n) => {
+      {[0, 11, 3, 13, -1].map((n) => {
         const [title, , Icon] = tools[n] || ["All tools", "", LayoutGrid];
         return (
           <a key={n} href={n < 0 ? "#tools" : "#tool-" + n}>
@@ -963,3 +963,4 @@ function Extra({ n }: { n: number }) {
     </main>
   );
 }
+

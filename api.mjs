@@ -1,3 +1,4 @@
+import { metric } from "./metrics.mjs";
 import { links } from "./links.mjs";
 const cache = new Map();
 async function read(url, ttl) {
@@ -18,7 +19,7 @@ async function read(url, ttl) {
   cache.set(url, { value, until: Date.now() + ttl * 1000 });
   return value;
 }
-export async function api(url) {
+export async function api(url, env = {}) {
   const country = url.searchParams.get("geo") || "US",
     q = url.searchParams.get("q")?.trim();
   const json = (data, status = 200) =>
@@ -30,6 +31,8 @@ export async function api(url) {
     });
   if (!/^[A-Z]{2}$/.test(country)) return json({}, 400);
   try {
+    if (url.pathname === "/api/metrics" && q && q.length <= 100)
+      return json(await metric(q, country, env));
     if (url.pathname === "/api/links")
       return json(await links(q, url.searchParams.get("lang") || "en"));
     if (url.pathname === "/api/trends") {
