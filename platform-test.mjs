@@ -27,7 +27,11 @@ try {
     "Google",
   ]) {
     const result = p.waitForResponse((r) => r.url().includes("/api/ideas?"));
-    await p.locator(".platforms button").filter({ hasText: platform }).click();
+    await p.getByText("All platforms", { exact: true }).click();
+    await p
+      .locator(".pickGrid button")
+      .filter({ hasText: new RegExp("^" + platform + "(Titles|Autocomplete)") })
+      .click();
     if (platform === "YouTube") await p.locator("form button").click();
     const r = await result;
     const d = await r.json();

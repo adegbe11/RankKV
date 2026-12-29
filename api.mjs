@@ -1,4 +1,10 @@
-import { engines, stores, suggestions } from "./engines.mjs";
+import {
+  assisted,
+  qualifier,
+  engines,
+  stores,
+  suggestions,
+} from "./engines.mjs";
 import { estimate } from "./difficulty.mjs";
 import history from "./history.json" with { type: "json" };
 import volumes from "./volumes.json" with { type: "json" };
@@ -72,8 +78,14 @@ export async function api(url, env = {}) {
       (platform === "amazon" && !stores[country])
     )
       return json({}, 400);
-    const seeds =
-      platform !== "google"
+    const seeds = assisted(platform)
+      ? [
+          ...new Set([
+            q + " " + qualifier(platform),
+            qualifier(platform) + " " + q,
+          ]),
+        ]
+      : platform !== "google"
         ? [q]
         : url.searchParams.has("questions")
           ? [
@@ -92,7 +104,18 @@ export async function api(url, env = {}) {
     if (!ok.length) throw Error();
     return json({
       platform,
-      terms: [...new Set(ok.flatMap((x) => x.value))],
+      terms: [
+        ...new Set(
+          ok
+            .flatMap((x) => x.value)
+            .filter(
+              (x) =>
+                !assisted(platform) ||
+                (x.toLowerCase().includes(qualifier(platform)) &&
+                  !(platform === "bing" && /bing (cherr|crosby)/i.test(x))),
+            ),
+        ),
+      ],
       partial: ok.length < seeds.length,
     });
   } catch {

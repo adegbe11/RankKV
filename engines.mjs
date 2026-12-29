@@ -5,6 +5,20 @@ export const engines = {
   amazon: "Amazon",
   shopping: "Shopping",
   wiki: "Wikipedia",
+  tiktok: "TikTok",
+  instagram: "Instagram",
+  x: "X",
+  pinterest: "Pinterest",
+  reddit: "Reddit",
+  bing: "Bing",
+  naver: "Naver",
+  etsy: "Etsy",
+  ebay: "eBay",
+  play: "Play Store",
+  chatgpt: "ChatGPT",
+  copilot: "Copilot",
+  perplexity: "Perplexity",
+  trends: "Google Trends",
 };
 export const stores = {
   US: ["ATVPDKIKX0DER", "com", "en_US"],
@@ -20,13 +34,58 @@ export const stores = {
   BR: ["A2Q3Y263D00KWC", "com.br", "pt_BR"],
   MX: ["A1AM78C64UM0Y8", "com.mx", "es_MX"],
 };
+export const assisted = (p) =>
+  !["google", "youtube", "amazon", "apple", "shopping", "wiki"].includes(p);
+export const qualifier = (p) =>
+  p === "x"
+    ? "twitter"
+    : p === "play"
+      ? "google play"
+      : engines[p].toLowerCase();
 export const sourceFor = (p) =>
-  engines[p] + (p === "wiki" || p === "apple" ? " titles" : " Autocomplete");
+  assisted(p)
+    ? engines[p] + " · Google suggestions"
+    : engines[p] +
+      (p === "wiki" || p === "apple" ? " titles" : " Autocomplete");
 export const engineOf = (source) =>
   Object.keys(engines).find((p) => sourceFor(p) === source) || "google";
 export function destination(p, term, geo) {
   const q = encodeURIComponent(term);
   switch (p) {
+    case "tiktok":
+      return "https://www.tiktok.com/search?q=" + q;
+    case "instagram":
+      return (
+        "https://www.instagram.com/explore/tags/" +
+        encodeURIComponent(term.replace(/[^\p{L}\p{N}_]/gu, "")) +
+        "/"
+      );
+    case "x":
+      return "https://x.com/search?q=" + q + "&src=typed_query";
+    case "reddit":
+      return "https://www.reddit.com/search/?q=" + q;
+    case "pinterest":
+      return "https://www.pinterest.com/search/pins/?q=" + q;
+    case "bing":
+      return "https://www.bing.com/search?q=" + q + "&cc=" + geo;
+    case "naver":
+      return "https://search.naver.com/search.naver?query=" + q;
+    case "etsy":
+      return "https://www.etsy.com/search?q=" + q;
+    case "ebay":
+      return "https://www.ebay.com/sch/i.html?_nkw=" + q;
+    case "play":
+      return (
+        "https://play.google.com/store/search?c=apps&gl=" + geo + "&q=" + q
+      );
+    case "chatgpt":
+      return "https://chatgpt.com/?q=" + q;
+    case "copilot":
+      return "https://copilot.microsoft.com/?q=" + q;
+    case "perplexity":
+      return "https://www.perplexity.ai/search?q=" + q;
+    case "trends":
+      return "https://trends.google.com/trends/explore?geo=" + geo + "&q=" + q;
     case "youtube":
       return "https://www.youtube.com/results?search_query=" + q + "&gl=" + geo;
     case "apple":

@@ -1,3 +1,49 @@
+import { assisted, qualifier } from "./engines.mjs";
+import {
+  Music2,
+  Camera,
+  AtSign,
+  Pin,
+  MessagesSquare,
+  Globe,
+  ShoppingBasket,
+  Store,
+  MessageCircle,
+  SearchCheck,
+  ChartSpline,
+  LayoutGrid,
+  Bot,
+  Compass,
+} from "lucide-react";
+const groups: { [k: string]: Engine[] } = {
+  Social: ["tiktok", "instagram", "x", "pinterest", "reddit"],
+  Search: ["google", "youtube", "bing", "naver", "trends", "wiki"],
+  "Shopping & apps": ["amazon", "shopping", "etsy", "ebay", "apple", "play"],
+  "AI assistants": ["chatgpt", "copilot", "perplexity"],
+};
+const extras = {
+  tiktok: Music2,
+  instagram: Camera,
+  x: AtSign,
+  pinterest: Pin,
+  reddit: MessagesSquare,
+  bing: SearchCheck,
+  naver: Globe,
+  etsy: Store,
+  ebay: ShoppingBasket,
+  play: Play,
+  chatgpt: MessageCircle,
+  copilot: Bot,
+  perplexity: Compass,
+  trends: ChartSpline,
+};
+function sourceLink(p: Engine) {
+  return p === "instagram"
+    ? "Open hashtag"
+    : ["chatgpt", "copilot", "perplexity"].includes(p)
+      ? "Ask " + engines[p]
+      : "Open " + engines[p];
+}
 import {
   engines,
   stores,
@@ -157,10 +203,22 @@ function Brand({ p }: { p: Engine }) {
   if (p === "apple") return <AppWindow size={18} color="#60aafa" />;
   if (p === "amazon") return <ShoppingCart size={18} color="#f0a239" />;
   if (p === "shopping") return <ShoppingBag size={18} color="#499af5" />;
-  return <BookOpen size={18} />;
+  if (p === "wiki") return <BookOpen size={18} />;
+  const Icon = extras[p];
+  return <Icon size={17} />;
 }
 export default function App() {
   const [platform, choose] = useState<Engine>("google");
+  const [picker, pick] = useState(false);
+  const visibleEngines: Engine[] = [
+    "google",
+    "youtube",
+    "tiktok",
+    "instagram",
+    ["google", "youtube", "tiktok", "instagram"].includes(platform)
+      ? "amazon"
+      : platform,
+  ];
   const [amazon, store] = useState("US");
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
@@ -198,10 +256,12 @@ export default function App() {
     gsc = report && imports[0]?.position != null;
   const market = platform === "amazon" ? amazon : geo;
   function chooseEngine(p: Engine) {
+    pick(false);
     if (platform === p) return;
     if (p === "amazon" && stores[geo]) store(geo);
     choose(p);
     if (ideas) run(query.trim() || seed);
+    else input.current?.focus();
   }
   function go(m: string, q = "") {
     if (location.hash) {
@@ -443,7 +503,7 @@ export default function App() {
               role="group"
               aria-label="Search platform"
             >
-              {(Object.keys(engines) as Engine[]).map((p) => (
+              {visibleEngines.map((p) => (
                 <button
                   key={p}
                   aria-pressed={p === platform}
@@ -453,6 +513,10 @@ export default function App() {
                   {engines[p]}
                 </button>
               ))}
+              <button onClick={() => pick(true)} aria-haspopup="dialog">
+                <LayoutGrid size={16} />
+                All platforms
+              </button>
             </div>
             <form
               onSubmit={(e) => {
@@ -488,6 +552,12 @@ export default function App() {
                 Search
               </button>
             </form>
+            {assisted(platform) && (
+              <p className="scope">
+                Google suggestions for {engines[platform]} topics ·{" "}
+                {names.of(geo)}
+              </p>
+            )}
             {platform === "amazon" && (
               <p className="scope">
                 Amazon marketplace · {names.of(market)}. Choose any supported
@@ -507,6 +577,31 @@ export default function App() {
                 <ArrowLeft size={16} />
                 Back to trends
               </button>
+            )}
+            {ideas && platform !== "google" && (
+              <section className="surface">
+                <div>
+                  <small>{engines[platform]}</small>
+                  <h2>{seed}</h2>
+                  <p>
+                    Native monthly volume and difficulty are unavailable.{" "}
+                    <button
+                      className="webcompare"
+                      onClick={() => chooseEngine("google")}
+                    >
+                      Check Google web estimates ↗
+                    </button>
+                  </p>
+                </div>
+                <a
+                  className="primary"
+                  href={destination(platform, seed, market)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {sourceLink(platform)} <ArrowUpRight size={17} />
+                </a>
+              </section>
             )}
             {ideas && platform === "google" && (
               <Overview
@@ -548,18 +643,24 @@ export default function App() {
                       names.of(geo) +
                       " · Approximate traffic, not monthly volume"
                     : ideas
-                      ? platform === "wiki"
-                        ? "English Wikipedia · Matching article titles"
-                        : platform === "apple"
-                          ? "Matching apps · " + names.of(market)
-                          : (platform === "amazon"
-                              ? "Amazon marketplace"
-                              : platform === "shopping"
-                                ? "Google Shopping"
-                                : "Autocomplete") +
-                            " · " +
-                            names.of(market) +
-                            " · Intent is estimated."
+                      ? assisted(platform)
+                        ? "Google Autocomplete · " +
+                          names.of(geo) +
+                          " · Phrases mentioning “" +
+                          qualifier(platform) +
+                          "”"
+                        : platform === "wiki"
+                          ? "English Wikipedia · Matching article titles"
+                          : platform === "apple"
+                            ? "Matching apps · " + names.of(market)
+                            : (platform === "amazon"
+                                ? "Amazon marketplace"
+                                : platform === "shopping"
+                                  ? "Google Shopping"
+                                  : "Autocomplete") +
+                              " · " +
+                              names.of(market) +
+                              " · Intent is estimated."
                       : list
                         ? "Stored in this browser on this device."
                         : fileName +
@@ -789,6 +890,40 @@ export default function App() {
           </main>
         </>
       )}
+      {picker && (
+        <Modal close={() => pick(false)}>
+          <div className="pick">
+            <h2>Choose a platform</h2>
+            <p>See where each platform’s ideas come from.</p>
+            {Object.entries(groups).map(([label, ids]) => (
+              <div key={label}>
+                <h3>{label}</h3>
+                <div className="pickGrid">
+                  {ids.map((id) => (
+                    <button
+                      key={id}
+                      aria-pressed={platform === id}
+                      onClick={() => chooseEngine(id)}
+                    >
+                      <Brand p={id} />
+                      <span>
+                        {engines[id]}
+                        <em>
+                          {assisted(id)
+                            ? "Google ideas"
+                            : ["apple", "wiki"].includes(id)
+                              ? "Titles"
+                              : "Autocomplete"}
+                        </em>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Modal>
+      )}
       {upload && (
         <Modal close={() => open(false)}>
           <FileUp />
@@ -879,7 +1014,7 @@ export default function App() {
                 detail.geo || geo,
               )}
             >
-              Search results ↗
+              {sourceLink(engineOf(detail.source) as Engine)} ↗
             </a>
             <a
               target="_blank"
