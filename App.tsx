@@ -1,5 +1,19 @@
+import {
+  engines,
+  stores,
+  engineOf,
+  destination,
+  sourceFor,
+} from "./engines.mjs";
+import {
+  ShoppingBag,
+  ShoppingCart,
+  BookOpen,
+  Play,
+  AppWindow,
+} from "lucide-react";
 import Overview from "./Overview";
-import { Studio, ToolsBar } from "./Studio";
+import { Studio } from "./Studio";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Search,
@@ -131,7 +145,23 @@ function load(): Row[] {
     return [];
   }
 }
+type Engine = keyof typeof engines;
+function Brand({ p }: { p: Engine }) {
+  if (p === "google") return <G />;
+  if (p === "youtube")
+    return (
+      <span className="ytmark">
+        <Play size={11} fill="white" color="white" />
+      </span>
+    );
+  if (p === "apple") return <AppWindow size={18} color="#60aafa" />;
+  if (p === "amazon") return <ShoppingCart size={18} color="#f0a239" />;
+  if (p === "shopping") return <ShoppingBag size={18} color="#499af5" />;
+  return <BookOpen size={18} />;
+}
 export default function App() {
+  const [platform, choose] = useState<Engine>("google");
+  const [amazon, store] = useState("US");
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
     const change = () => {
@@ -166,6 +196,13 @@ export default function App() {
     list = mode === "saved",
     report = mode === "report",
     gsc = report && imports[0]?.position != null;
+  const market = platform === "amazon" ? amazon : geo;
+  function chooseEngine(p: Engine) {
+    if (platform === p) return;
+    if (p === "amazon" && stores[geo]) store(geo);
+    choose(p);
+    if (ideas) run(query.trim() || seed);
+  }
   function go(m: string, q = "") {
     if (location.hash) {
       history.pushState(null, "", location.pathname);
@@ -193,6 +230,7 @@ export default function App() {
     go("ideas", q);
   }
   function start() {
+    choose("google");
     type("");
     go("trends");
   }
@@ -224,21 +262,33 @@ export default function App() {
     wait(true);
     data([]);
     note("");
-    fetch("/api/" + mode + "?" + new URLSearchParams({ geo, q: seed }), {
-      signal: ac.signal,
-    })
+    fetch(
+      "/api/" +
+        mode +
+        "?" +
+        new URLSearchParams({
+          geo: home ? geo : market,
+          q: seed,
+          ...(ideas ? { platform } : {}),
+        }),
+      {
+        signal: ac.signal,
+      },
+    )
       .then((r) => {
         if (!r.ok) throw Error();
         return r.json();
       })
       .then((d) => {
         if (ac.signal.aborted) return;
+        if (ideas && platform !== "google" && d.platform !== platform)
+          throw Error();
         const items = home
           ? trends(d.xml, geo)
           : d.terms.map((term: string) => ({
               term,
-              geo,
-              source: "Google Autocomplete",
+              geo: platform === "wiki" ? undefined : market,
+              source: sourceFor(platform),
             }));
         if (home)
           items.sort((a: Row, b: Row) => number(b.traffic) - number(a.traffic));
@@ -253,18 +303,20 @@ export default function App() {
           note(
             "Some suggestion requests were unavailable. Showing the responses received.",
           );
-        if (!items.length)
-          note("No results returned. Try another country or a broader phrase.");
+        if (!items.length) note("No results returned. Try a broader phrase.");
       })
       .catch(() => {
         if (!ac.signal.aborted)
-          note("Google could not return data right now. Please try again.");
+          note(
+            (home ? "Google Trends" : engines[platform]) +
+              " is unavailable right now. Please try again.",
+          );
       })
       .finally(() => {
         if (!ac.signal.aborted) wait(false);
       });
     return () => ac.abort();
-  }, [mode, seed, geo, tick]);
+  }, [mode, seed, geo, tick, platform, market]);
   const source = list ? saved : report ? imports : rows;
   const visible = source.filter(
     (r) =>
@@ -320,17 +372,22 @@ export default function App() {
   const select = (
     <label className="region">
       <Globe2 size={17} />
-      <span className="marketName">{names.of(geo)}</span>
+      <span className="marketName">{names.of(market)}</span>
       <ChevronDown size={15} />
       <select
         aria-label="Country"
-        value={geo}
+        value={market}
         onChange={(e) => {
+          if (platform === "amazon") {
+            store(e.target.value);
+            if (ideas) go("ideas", seed);
+            return;
+          }
           country(e.target.value);
           go(ideas ? "ideas" : "trends", seed);
         }}
       >
-        {countries.map((c) => (
+        {(platform === "amazon" ? Object.keys(stores) : countries).map((c) => (
           <option key={c} value={c}>
             {names.of(c)}
           </option>
@@ -378,41 +435,64 @@ export default function App() {
                 <h1>
                   Find keywords that <em>rank.</em>
                 </h1>
-                <p>Explore keywords for free. Use public search terms only.</p>
+                <p>Explore search ideas across platforms.</p>
               </>
             )}
+            <div
+              className="platforms"
+              role="group"
+              aria-label="Search platform"
+            >
+              {(Object.keys(engines) as Engine[]).map((p) => (
+                <button
+                  key={p}
+                  aria-pressed={p === platform}
+                  onClick={() => chooseEngine(p)}
+                >
+                  <Brand p={p} />
+                  {engines[p]}
+                </button>
+              ))}
+            </div>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 run(query);
               }}
             >
-              <G />
+              <span className="currentBrand">
+                <Brand p={platform} />
+              </span>
               <input
                 ref={input}
                 aria-label="Keyword"
-                placeholder="Enter a public keyword or topic"
+                placeholder={
+                  platform === "apple"
+                    ? "Find app titles"
+                    : platform === "wiki"
+                      ? "Find article titles"
+                      : "Search " + engines[platform] + " keywords"
+                }
                 required
                 maxLength={100}
                 value={query}
                 onChange={(e) => type(e.target.value)}
               />
-              {select}
+              {platform === "wiki" ? (
+                <span className="langOnly">English titles</span>
+              ) : (
+                select
+              )}
               <button className="primary">
                 <Search size={19} />
                 Search
               </button>
             </form>
-            {home && (
-              <div className="samples">
-                Try <span>searching</span>
-                {["ChatGPT", "Running shoes", "Canva"].map((t) => (
-                  <button key={t} onClick={() => run(t)}>
-                    {t}
-                    <ArrowUpRight size={13} />
-                  </button>
-                ))}
-              </div>
+            {platform === "amazon" && (
+              <p className="scope">
+                Amazon marketplace · {names.of(market)}. Choose any supported
+                store.
+              </p>
             )}
           </div>
         )}
@@ -421,7 +501,6 @@ export default function App() {
         <Studio key={hash} n={Number(hash.split("-")[1] ?? -1)} geo={geo} />
       ) : (
         <>
-          <ToolsBar />
           <main>
             {!home && (
               <button className="back" onClick={start}>
@@ -429,7 +508,7 @@ export default function App() {
                 Back to trends
               </button>
             )}
-            {ideas && (
+            {ideas && platform === "google" && (
               <Overview
                 change={country}
                 explore={run}
@@ -451,7 +530,10 @@ export default function App() {
                       </small>
                     </>
                   ) : ideas ? (
-                    "Related keywords"
+                    engines[platform] +
+                    (platform === "wiki" || platform === "apple"
+                      ? " titles"
+                      : " keyword ideas")
                   ) : list ? (
                     "Saved keywords"
                   ) : gsc ? (
@@ -466,9 +548,18 @@ export default function App() {
                       names.of(geo) +
                       " · Approximate traffic, not monthly volume"
                     : ideas
-                      ? "Google Autocomplete · " +
-                        names.of(geo) +
-                        " · English suggestions. Intent is estimated from wording."
+                      ? platform === "wiki"
+                        ? "English Wikipedia · Matching article titles"
+                        : platform === "apple"
+                          ? "Matching apps · " + names.of(market)
+                          : (platform === "amazon"
+                              ? "Amazon marketplace"
+                              : platform === "shopping"
+                                ? "Google Shopping"
+                                : "Autocomplete") +
+                            " · " +
+                            names.of(market) +
+                            " · Intent is estimated."
                       : list
                         ? "Stored in this browser on this device."
                         : fileName +
@@ -478,9 +569,7 @@ export default function App() {
                 </p>
               </div>
               <div className="tools">
-                {home ? (
-                  select
-                ) : report && !gsc ? (
+                {home ? null : report && !gsc ? (
                   <button onClick={imp}>
                     <FileUp />
                     Import
@@ -591,7 +680,7 @@ export default function App() {
               </div>
               {busy ? (
                 <div className="empty" role="status">
-                  Getting searches from Google…
+                  Loading {home ? "Google Trends" : engines[platform]}…
                 </div>
               ) : !visible.length ? (
                 <div className="empty">
@@ -655,9 +744,11 @@ export default function App() {
                             ? r.clicks?.toLocaleString()
                             : report
                               ? r.competition || "—"
-                              : r.geo
-                                ? names.of(r.geo)
-                                : "Imported"}
+                              : r.source === "Wikipedia titles"
+                                ? "English"
+                                : r.geo
+                                  ? names.of(r.geo)
+                                  : "Imported"}
                       </span>
                       {gsc && <span>{r.position}</span>}
                       <span className="actions">
@@ -773,7 +864,8 @@ export default function App() {
                   "% CTR"
                 : detail.volume
                   ? "Average monthly searches: " + detail.volume
-                  : "Google suggestion. Explore this keyword to check available metrics."}
+                  : detail.source +
+                    " · Explore related searches on this platform."}
           </p>
           <strong>What to do next</strong>
           <p>{advise(detail)}</p>
@@ -781,12 +873,11 @@ export default function App() {
             <a
               target="_blank"
               rel="noreferrer"
-              href={
-                "https://www.google.com/search?q=" +
-                encodeURIComponent(detail.term) +
-                "&gl=" +
-                (detail.geo || geo)
-              }
+              href={destination(
+                engineOf(detail.source),
+                detail.term,
+                detail.geo || geo,
+              )}
             >
               Search results ↗
             </a>
@@ -800,13 +891,16 @@ export default function App() {
                 encodeURIComponent(detail.term)
               }
             >
-              Trend history ↗
+              Google Trends ↗
             </a>
           </div>
           <button
             className="primary"
             onClick={() => {
-              country(detail.geo || geo);
+              const next = engineOf(detail.source) as Engine;
+              choose(next);
+              if (next === "amazon") store(detail.geo || "US");
+              else country(detail.geo || geo);
               run(detail.term);
             }}
           >

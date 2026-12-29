@@ -13,8 +13,9 @@ try {
   await p.setViewportSize({ width: 390, height: 844 });
   await p.screenshot({ path: "../phone.png" });
   assert(await p.evaluate(() => document.documentElement.scrollWidth === 390));
-  await p.getByText("Running shoes", { exact: true }).first().click();
-  await p.locator("h2").filter({ hasText: "Ideas" }).waitFor();
+  await p.locator("form input").fill("running shoes");
+  await p.locator("form button").click();
+  await p.locator("h2").filter({ hasText: "keyword ideas" }).waitFor();
   await p.locator(".term").first().waitFor();
   console.log("suggestions", await p.locator(".term").count());
   await p.locator(".actions button").first().click();
@@ -40,7 +41,9 @@ try {
       ),
     ],
   ]) {
-    if(await p.locator(".tip button").count())await p.locator(".tip button").click();else await p.locator(".import").click();
+    if (await p.locator(".tip button").count())
+      await p.locator(".tip button").click();
+    else await p.locator(".import").click();
     await p
       .locator("[type=file]")
       .setInputFiles({ name, buffer, mimeType: "application/octet-stream" });
@@ -53,4 +56,3 @@ try {
 } finally {
   await b.close();
 }
-

@@ -1,3 +1,4 @@
+import { engines, stores, suggestions } from "./engines.mjs";
 import { estimate } from "./difficulty.mjs";
 import history from "./history.json" with { type: "json" };
 import volumes from "./volumes.json" with { type: "json" };
@@ -65,37 +66,32 @@ export async function api(url, env = {}) {
     }
     if (url.pathname !== "/api/ideas" || !q || q.length > 100)
       return json({}, 400);
-    const seeds = url.searchParams.has("questions")
-      ? [
-          "how " + q,
-          "what " + q,
-          "why " + q,
-          "where " + q,
-          "can " + q,
-          "which " + q,
-        ]
-      : [q, q + " for", "how to " + q, "best " + q];
+    const platform = url.searchParams.get("platform") || "google";
+    if (
+      !Object.hasOwn(engines, platform) ||
+      (platform === "amazon" && !stores[country])
+    )
+      return json({}, 400);
+    const seeds =
+      platform !== "google"
+        ? [q]
+        : url.searchParams.has("questions")
+          ? [
+              "how " + q,
+              "what " + q,
+              "why " + q,
+              "where " + q,
+              "can " + q,
+              "which " + q,
+            ]
+          : [q, q + " for", "how to " + q, "best " + q];
     const result = await Promise.allSettled(
-      seeds.map(async (seed) => {
-        const p = new URLSearchParams({
-          client: "firefox",
-          hl: "en",
-          gl: country.toLowerCase(),
-          q: seed,
-        });
-        const terms = JSON.parse(
-          await read(
-            "https://suggestqueries.google.com/complete/search?" + p,
-            1800,
-          ),
-        )[1];
-        if (!Array.isArray(terms)) throw Error();
-        return terms.filter((x) => typeof x === "string" && !x.includes("�"));
-      }),
+      seeds.map((seed) => suggestions(platform, seed, country, read)),
     );
     const ok = result.filter((x) => x.status === "fulfilled");
     if (!ok.length) throw Error();
     return json({
+      platform,
       terms: [...new Set(ok.flatMap((x) => x.value))],
       partial: ok.length < seeds.length,
     });
