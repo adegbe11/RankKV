@@ -1,0 +1,31 @@
+// RankKV — use in a dedicated Google Sheet. Only this spreadsheet is written.
+// Required manifest scopes are listed in RankKV's setup instructions.
+const property = 'sc-domain:example.com'
+function installRankKV(){
+ const book=SpreadsheetApp.getActiveSpreadsheet()
+ PropertiesService.getScriptProperties().setProperty('book',book.getId())
+ updateRankKV()
+ ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='updateRankKV').forEach(t=>ScriptApp.deleteTrigger(t))
+ ScriptApp.newTrigger('updateRankKV').timeBased().everyDays(1).atHour(9).create()
+}
+function updateRankKV(){
+ const book=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('book'))
+ const tab=book.getSheetByName('RankKV')||book.insertSheet('RankKV')
+ if(!tab.getLastRow())tab.appendRow(['Date','Country','Query','Position','Clicks','Impressions'])
+ const seen=new Set(tab.getLastRow()>1?tab.getRange(2,1,tab.getLastRow()-1,1).getDisplayValues().flat():[])
+ const day=i=>Utilities.formatDate(new Date(Date.now()-86400000*i),'America/Los_Angeles','yyyy-MM-dd')
+ const url='https://www.googleapis.com/webmasters/v3/sites/'+encodeURIComponent(property)+'/searchAnalytics/query'
+ for(let i=7;i>=3;i--){
+ const date=day(i)
+ if(seen.has(date))continue
+ const response=UrlFetchApp.fetch(url,{method:'post',contentType:'application/json',headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()},payload:JSON.stringify({startDate:date,endDate:date,dimensions:['country','query'],rowLimit:1000,type:'web'})})
+ const safe=x=>/^[=+@\-\s]/.test(x)?"'"+x:x
+ const rows=(JSON.parse(response.getContentText()).rows||[]).map(r=>[date,r.keys[0],safe(r.keys[1]),r.position,r.clicks,r.impressions])
+ if(rows.length){
+ const end=tab.getLastRow()+rows.length
+ if(end>tab.getMaxRows())tab.insertRowsAfter(tab.getMaxRows(),end-tab.getMaxRows())
+ tab.getRange(tab.getLastRow()+1,1,rows.length,3).setNumberFormat('@')
+ tab.getRange(tab.getLastRow()+1,1,rows.length,6).setValues(rows)
+ }
+ }
+}

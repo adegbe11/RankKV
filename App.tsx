@@ -1,209 +1,795 @@
-import React, { useState, useCallback, useEffect } from 'react';
-import Header from './components/Header';
-import SearchHero from './components/SearchHero';
-import KeywordResults from './components/KeywordResults';
-import BlogSection from './components/BlogSection';
-import SEOContent from './components/SEOContent';
-import FeaturesBenefits from './components/FeaturesBenefits';
-import Footer from './components/Footer';
-import LegalModal, { LegalDocType } from './components/LegalModal';
-import ResourceModal, { ResourceDocType } from './components/ResourceModal';
-import { KeywordAnalysis, SearchConfig, Platform } from './types';
-import { getKeywordAnalysis } from './services/keywordService';
+import { Studio, ToolsBar } from "./Studio";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  Search,
+  Bookmark,
+  ArrowUpRight,
+  ArrowDownUp,
+  ChevronDown,
+  ChevronRight,
+  Download,
+  Upload,
+  TrendingUp,
+  Globe2,
+  X,
+  ArrowLeft,
+  ChartNoAxesCombined,
+  FileUp,
+  SlidersHorizontal,
+} from "lucide-react";
+import Papa from "papaparse";
+import { Row, readFile, trends, intent, number, advise } from "./research";
+import "@fontsource-variable/inter";
+import "./style.css";
 
-const FAQItem: React.FC<{ question: string; answer: React.ReactNode }> = ({ question, answer }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  return (
-    <div className="border-b border-slate-200 last:border-0 overflow-hidden">
-      <button 
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full py-8 flex items-center justify-between text-left group transition-all"
-      >
-        <span className="text-xl font-bold text-slate-900 group-hover:text-indigo-600 transition-colors pr-8 tracking-tight">{question}</span>
-        <div className={`w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center text-indigo-600 transform transition-transform duration-500 ${isOpen ? 'rotate-180 bg-indigo-600 text-white shadow-lg shadow-indigo-200' : ''}`}>
-          <i className="fas fa-chevron-down"></i>
-        </div>
-      </button>
-      <div className={`transition-all duration-500 ease-in-out ${isOpen ? 'max-h-[500px] opacity-100 pb-8' : 'max-h-0 opacity-0'}`}>
-        <div className="text-lg text-slate-600 leading-relaxed font-medium bg-slate-50 p-8 rounded-3xl border border-slate-100 shadow-inner">
-          {answer}
-        </div>
-      </div>
-    </div>
+const countries =
+  "US NG GB CA IN AU BR DE FR ZA JP AE AR AT BE BG CH CL CO CZ DK EG ES FI GR HK HU ID IE IL IT KE KR MX MY NL NO NZ PE PH PK PL PT RO SA SE SG TH TR TW UA VN".split(
+    " ",
   );
-};
-
-const App: React.FC = () => {
-  const [analysis, setAnalysis] = useState<KeywordAnalysis | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocType>(null);
-  const [activeResourceDoc, setActiveResourceDoc] = useState<ResourceDocType>(null);
-  const [history, setHistory] = useState<string[]>([]);
-  
-  const [searchState, setSearchState] = useState<SearchConfig>({
-    query: '',
-    country: 'US',
-    language: 'en',
-    platform: Platform.GOOGLE
-  });
-
-  useEffect(() => {
-    const saved = localStorage.getItem('rankkv-history');
-    if (saved) setHistory(JSON.parse(saved));
-  }, []);
-
-  const addToHistory = (query: string) => {
-    const newHistory = [query, ...history.filter(h => h !== query)].slice(0, 8);
-    setHistory(newHistory);
-    localStorage.setItem('rankkv-history', JSON.stringify(newHistory));
-  };
-
-  const handleSearch = useCallback(async (config: SearchConfig) => {
-    if (!config.query.trim()) return;
-    setIsLoading(true);
-    setError(null);
-    setSearchState(config);
-
-    try {
-      const result = await getKeywordAnalysis(config);
-      setAnalysis(result);
-      addToHistory(config.query);
-      setTimeout(() => {
-        const resultsEl = document.getElementById('results-view');
-        if (resultsEl) resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 100);
-    } catch (err: any) {
-      console.error("Search Error:", err);
-      setError(err.message || 'RankKV analysis engines are temporarily overloaded. Please wait 10 seconds and try again.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [history]);
-
-  const triggerKeywordSearch = (keyword: string) => {
-    handleSearch({ ...searchState, query: keyword });
-  };
-
+const names = new Intl.DisplayNames(["en"], { type: "region" });
+const id = (r: Row) => r.term.toLowerCase() + "-" + r.geo + "-" + r.source;
+const G = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24">
+    <path
+      fill="#4285f4"
+      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5 5 0 0 1-2.2 3.32v2.76h3.57c2.09-1.92 3.27-4.75 3.27-8.09"
+    />
+    <path
+      fill="#34a853"
+      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.76A6.6 6.6 0 0 1 5.52 14H1.84v2.84A11 11 0 0 0 12 23"
+    />
+    <path
+      fill="#fbbc05"
+      d="M5.52 14a6.8 6.8 0 0 1 0-4V7.16H1.84a11 11 0 0 0 0 9.68z"
+    />
+    <path
+      fill="#ea4335"
+      d="M12 5.38c1.62 0 3.07.56 4.21 1.65l3.15-3.15A10.6 10.6 0 0 0 12 1 11 11 0 0 0 1.84 7.16L5.52 10A6.8 6.8 0 0 1 12 5.38"
+    />
+  </svg>
+);
+function Landscape() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#fcfdfe]">
-      <Header />
-      
-      <main className="flex-grow">
-        <SearchHero 
-          onSearch={handleSearch} 
-          isLoading={isLoading} 
-          externalConfig={searchState}
+    <svg
+      className="art"
+      viewBox="0 0 1500 500"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="wave">
+          <stop stopColor="#15e6ce" />
+          <stop offset=".29" stopColor="#0095aa" stopOpacity=".28" />
+          <stop offset=".5" stopColor="#0d938c" stopOpacity=".11" />
+          <stop offset=".72" stopColor="#11bbb6" stopOpacity=".33" />
+          <stop offset="1" stopColor="#62facc" />
+        </linearGradient>
+      </defs>
+      {Array.from({ length: 72 }, (_, i) => {
+        let a = i / 71;
+        return (
+          <path
+            key={i}
+            fill="none"
+            stroke="url(#wave)"
+            strokeOpacity={0.72 - 0.42 * a}
+            strokeWidth=".85"
+            d={`M-20 ${200 + 320 * a} C 170 ${230 + 410 * a}, 245 ${590 - 320 * a}, 580 ${457 + 90 * a} S 910 ${492 - 120 * a}, 1100 ${410 + 90 * a} S 1370 ${150 + 530 * a}, 1520 ${181 + 230 * a}`}
+          />
+        );
+      })}
+      {Array.from({ length: 110 }, (_, i) => (
+        <circle
+          key={i}
+          cx={(i * 769.23) % 1500}
+          cy={95 + ((i * i * 17.98) % 400)}
+          r={(i % 3) * 0.45 + 0.45}
+          fill="#60ffda"
+          opacity={(i % 5) * 0.11}
         />
+      ))}
+    </svg>
+  );
+}
+function Modal({
+  close,
+  children,
+}: {
+  close: () => void;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+    >
+      <section>
+        <button className="close" aria-label="Close" onClick={close}>
+          <X />
+        </button>
+        {children}
+      </section>
+    </dialog>
+  );
+}
+function load(): Row[] {
+  try {
+    return JSON.parse(localStorage.rankkv || "[]");
+  } catch {
+    return [];
+  }
+}
+export default function App() {
+  const [hash, setHash] = useState(location.hash);
+  useEffect(() => {
+    const change = () => {
+      setHash(location.hash);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, []);
+  const studio = /^#tool(s|-[0-9]+)$/.test(hash);
 
-        {history.length > 0 && !analysis && !isLoading && !error && (
-          <div className="max-w-4xl mx-auto px-4 mb-20 animate-entry [animation-delay:400ms]">
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <span className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] mr-2">Recent Checks:</span>
-              {history.map((q, i) => (
-                <button 
-                  key={i} 
-                  onClick={() => handleSearch({ ...searchState, query: q })}
-                  className="px-6 py-2.5 bg-white border border-slate-200 rounded-full text-sm font-bold text-slate-600 hover:border-indigo-500 hover:text-indigo-600 hover:shadow-md transition-all shadow-sm"
-                >
-                  {q}
-                </button>
-              ))}
-              <button onClick={() => { setHistory([]); localStorage.removeItem('rankkv-history'); }} className="text-xs font-bold text-slate-400 hover:text-rose-500 ml-4 transition-colors">Clear History</button>
-            </div>
+  const [geo, country] = useState("US"),
+    [query, type] = useState(""),
+    [mode, set] = useState("trends"),
+    [seed, search] = useState(""),
+    [saved, save] = useState(load),
+    [rows, data] = useState<Row[]>([]),
+    [detail, show] = useState<Row>(),
+    [upload, open] = useState(false),
+    [error, fail] = useState(""),
+    [notice, note] = useState(""),
+    [busy, wait] = useState(true),
+    [filter, filterBy] = useState(""),
+    [sort, order] = useState(""),
+    [limit, more] = useState(10),
+    [tick, retry] = useState(0),
+    [imports, remember] = useState<Row[]>([]),
+    [fileName, file] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const home = mode === "trends",
+    ideas = mode === "ideas",
+    list = mode === "saved",
+    report = mode === "report",
+    gsc = report && imports[0]?.position != null;
+  function go(m: string, q = "") {
+    if (location.hash) {
+      history.pushState(null, "", location.pathname);
+      setHash("");
+    }
+    data([]);
+    wait(m === "ideas" || m === "trends");
+    set(m);
+    search(q);
+    filterBy("");
+    order("");
+    more(10);
+    note("");
+    show(undefined);
+    retry((v) => v + 1);
+    window.scrollTo(0, 0);
+  }
+  function run(q: string) {
+    q = q.trim();
+    if (!q) {
+      input.current?.focus();
+      return;
+    }
+    type(q);
+    go("ideas", q);
+  }
+  function start() {
+    type("");
+    go("trends");
+  }
+  function toggle(r: Row) {
+    const next = saved.some((x) => id(x) === id(r))
+      ? saved.filter((x) => id(x) !== id(r))
+      : [r, ...saved];
+    try {
+      localStorage.rankkv = JSON.stringify(next);
+      save(next);
+    } catch {
+      alert("Storage unavailable. Export your keywords to keep a copy.");
+    }
+  }
+  useEffect(() => {
+    if (list || report) {
+      wait(false);
+      return;
+    }
+    const ac = new AbortController();
+    wait(true);
+    data([]);
+    note("");
+    fetch("/api/" + mode + "?" + new URLSearchParams({ geo, q: seed }), {
+      signal: ac.signal,
+    })
+      .then((r) => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
+      .then((d) => {
+        if (ac.signal.aborted) return;
+        const items = home
+          ? trends(d.xml, geo)
+          : d.terms.map((term: string) => ({
+              term,
+              geo,
+              source: "Google Autocomplete",
+            }));
+        if (home)
+          items.sort((a: Row, b: Row) => number(b.traffic) - number(a.traffic));
+        data(items);
+        if (d.partial)
+          note(
+            "Some suggestion requests were unavailable. Showing the responses received.",
+          );
+        if (!items.length)
+          note("No results returned. Try another country or a broader phrase.");
+      })
+      .catch(() => {
+        if (!ac.signal.aborted)
+          note(
+            "Google could not return data right now. Try again or import a report.",
+          );
+      })
+      .finally(() => {
+        if (!ac.signal.aborted) wait(false);
+      });
+    return () => ac.abort();
+  }, [mode, seed, geo, tick]);
+  const source = list ? saved : report ? imports : rows;
+  const visible = source.filter(
+    (r) =>
+      !filter ||
+      (gsc ? r.position! > 3 && r.position! <= 20 : intent(r.term) === filter),
+  );
+  const score = (r: Row) =>
+    sort === "position"
+      ? -r.position!
+      : sort === "clicks"
+        ? r.clicks!
+        : home
+          ? number(r.traffic)
+          : gsc
+            ? r.impressions!
+            : number(r.volume) || 0;
+  if (sort === "az") visible.sort((a, b) => a.term.localeCompare(b.term));
+  else if (sort || report) visible.sort((a, b) => score(b) - score(a));
+  function download() {
+    const url = URL.createObjectURL(
+      new Blob(
+        [
+          "\ufeff",
+          Papa.unparse(visible, {
+            columns: [
+              "term",
+              "source",
+              "geo",
+              "traffic",
+              "date",
+              "clicks",
+              "impressions",
+              "position",
+              "volume",
+              "competition",
+            ],
+            escapeFormulae: true,
+          }),
+        ],
+        { type: "text/csv" },
+      ),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "rankkv-" + mode + ".csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  const imp = () => {
+    fail("");
+    open(true);
+  };
+  const select = (
+    <label className="region">
+      <Globe2 size={17} />
+      {names.of(geo)}
+      <ChevronDown size={15} />
+      <select
+        aria-label="Country"
+        value={geo}
+        onChange={(e) => {
+          country(e.target.value);
+          go(ideas ? "ideas" : "trends", seed);
+        }}
+      >
+        {countries.map((c) => (
+          <option key={c} value={c}>
+            {names.of(c)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  return (
+    <>
+      <header className={home && !studio ? "hero" : ""}>
+        {home && !studio && <Landscape />}
+        <nav>
+          <button className="logo" onClick={start}>
+            <img src="/mark.svg" alt="" />
+            RankKV
+          </button>
+          <button
+            className={"nav " + (!studio && (home || ideas) ? "active" : "")}
+            onClick={start}
+          >
+            Keyword Explorer
+          </button>
+          <button
+            className={"nav " + (report ? "active" : "")}
+            onClick={() => (imports.length ? go("report") : imp())}
+          >
+            Performance
+          </button>
+          <a className="toolnav" href="#tools">
+            Tools <ChevronDown size={14} />
+          </a>
+          <a className="nav" href="/guides.html">
+            Guides
+          </a>
+          <button className="saved" onClick={() => go("saved")}>
+            <Bookmark size={17} />
+            Saved{saved.length ? " · " + saved.length : ""}
+          </button>
+          <button className="import" onClick={imp}>
+            <Upload size={16} /> Import<span> data</span>
+          </button>
+        </nav>
+        {!studio && (
+          <div className="intro">
+            {home && (
+              <>
+                <h1>
+                  Find keywords that <em>rank.</em>
+                </h1>
+                <p>Explore real Google searches for free. No account needed.</p>
+              </>
+            )}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                run(query);
+              }}
+            >
+              <G />
+              <input
+                ref={input}
+                aria-label="Keyword"
+                placeholder="Enter a keyword or topic"
+                required
+                maxLength={100}
+                value={query}
+                onChange={(e) => type(e.target.value)}
+              />
+              {select}
+              <button className="primary">
+                <Search size={19} />
+                Search
+              </button>
+            </form>
+            {home && (
+              <div className="samples">
+                Try <span>searching</span>
+                {["AI tools", "Running shoes", "Digital marketing"].map((t) => (
+                  <button key={t} onClick={() => run(t)}>
+                    {t}
+                    <ArrowUpRight size={13} />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
-        
-        {error && (
-          <div className="max-w-4xl mx-auto px-4 mb-24 animate-entry">
-            <div className="bg-white border-2 border-rose-100 rounded-[3rem] p-10 shadow-xl shadow-rose-50/50">
-              <div className="flex items-start gap-6">
-                <div className="w-16 h-16 rounded-2xl bg-rose-50 flex items-center justify-center text-rose-500 shrink-0">
-                  <i className="fas fa-exclamation-circle text-2xl"></i>
-                </div>
-                <div>
-                  <h3 className="text-2xl font-black text-slate-900 mb-2 tracking-tight">Search Capability Limited</h3>
-                  <p className="text-slate-600 font-medium mb-6 leading-relaxed">
-                    {error}
-                  </p>
-                  <div className="flex items-center gap-4">
-                    <button 
-                      onClick={() => handleSearch(searchState)}
-                      className="bg-slate-900 text-white px-8 py-3 rounded-2xl font-black uppercase tracking-widest text-[10px] hover:bg-black transition-all shadow-lg active:scale-95"
+      </header>
+      {studio ? (
+        <Studio key={hash} n={Number(hash.split("-")[1] ?? -1)} geo={geo} />
+      ) : (
+        <>
+          <ToolsBar />
+          <main>
+            {!home && (
+              <button className="back" onClick={start}>
+                <ArrowLeft size={16} />
+                Back to trends
+              </button>
+            )}
+            <div className="heading">
+              <div>
+                <h2>
+                  {home ? (
+                    <>
+                      <TrendingUp className="rise" />
+                      Trending now{" "}
+                      <small>
+                        <i />
+                        Google Trends
+                      </small>
+                    </>
+                  ) : ideas ? (
+                    "Ideas for “" + seed + "”"
+                  ) : list ? (
+                    "Saved keywords"
+                  ) : gsc ? (
+                    "Search performance"
+                  ) : (
+                    "Keyword Planner"
+                  )}
+                </h2>
+                <p>
+                  {home
+                    ? "Recent searches in " +
+                      names.of(geo) +
+                      " · Approximate traffic, not monthly volume"
+                    : ideas
+                      ? "Google Autocomplete · " +
+                        names.of(geo) +
+                        " · English suggestions. Intent is estimated from wording."
+                      : list
+                        ? "Stored in this browser on this device."
+                        : fileName +
+                          " · " +
+                          imports.length.toLocaleString() +
+                          " keywords"}
+                </p>
+              </div>
+              <div className="tools">
+                {home ? (
+                  select
+                ) : report && !gsc ? (
+                  <button onClick={imp}>
+                    <FileUp />
+                    Import
+                  </button>
+                ) : (
+                  <label>
+                    <SlidersHorizontal />
+                    {filter || "All keywords"}
+                    <ChevronDown />
+                    <select
+                      aria-label="Filter results"
+                      value={filter}
+                      onChange={(e) => filterBy(e.target.value)}
                     >
-                      Try Again
-                    </button>
-                    {error.includes("API_KEY") && (
-                      <a 
-                        href="https://vercel.com/dashboard" 
-                        target="_blank" 
-                        className="text-[10px] font-black uppercase tracking-widest text-indigo-600 hover:text-indigo-700 underline"
-                      >
-                        Check Vercel Settings
-                      </a>
+                      <option value="">All keywords</option>
+                      {(gsc
+                        ? ["Positions 4–20"]
+                        : [
+                            "Question",
+                            "Comparison",
+                            "Local",
+                            "Purchase",
+                            "General",
+                          ]
+                      ).map((t) => (
+                        <option key={t}>{t}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <label title="Sort keywords">
+                  <ArrowDownUp />
+                  {sort === "az" ? "A–Z" : sort || "Sort"}
+                  <select
+                    aria-label="Sort keywords"
+                    value={sort}
+                    onChange={(e) => order(e.target.value)}
+                  >
+                    <option value="">
+                      {home
+                        ? "Traffic"
+                        : report
+                          ? gsc
+                            ? "Impressions"
+                            : "Volume"
+                          : "Original order"}
+                    </option>
+                    <option value="az">A–Z</option>
+                    {gsc && (
+                      <>
+                        <option value="position">Position</option>
+                        <option value="clicks">Clicks</option>
+                      </>
                     )}
-                  </div>
-                </div>
+                  </select>
+                </label>
+                <button
+                  title="Export CSV"
+                  aria-label="Export CSV"
+                  disabled={!visible.length}
+                  onClick={download}
+                >
+                  <Download />
+                  <span>Export</span>
+                </button>
               </div>
             </div>
-          </div>
-        )}
-
-        <div id="results-view" className="scroll-mt-24">
-          {analysis && !error && (
-            <KeywordResults 
-              data={analysis} 
-              onKeywordClick={triggerKeywordSearch}
-            />
-          )}
-        </div>
-
-        <SEOContent />
-        <FeaturesBenefits />
-        <BlogSection />
-
-        <section id="faq" className="py-32 bg-white border-t border-slate-100 scroll-mt-24">
-          <div className="max-w-4xl mx-auto px-4">
-            <div className="text-center mb-24">
-              <h2 className="text-4xl md:text-6xl font-black text-slate-900 tracking-tight leading-tight">Frequently Asked <br/> <span className="text-indigo-600">RankKV</span> Questions</h2>
-              <p className="mt-8 text-xl text-slate-600 font-medium max-w-2xl mx-auto">Get expert answers about our <strong>free keyword research tool</strong> and the landscape of global search volume.</p>
+            {report && (
+              <div className="tip">
+                <ChartNoAxesCombined />
+                {gsc
+                  ? "Start with positions 4–20. Look for high impressions and few clicks, then open a query to plan an update."
+                  : "Monthly searches are Google Ads estimates. Competition refers to advertisers."}
+                <button onClick={imp}>Replace file</button>
+              </div>
+            )}
+            {notice && (
+              <p role="status">
+                {notice} <button onClick={() => go(mode, seed)}>Retry</button>
+              </p>
+            )}
+            <div className="table">
+              <div className="row labels">
+                <span>#</span>
+                <span>Keyword</span>
+                <span>
+                  {home
+                    ? "Search traffic"
+                    : gsc
+                      ? "Impressions"
+                      : report
+                        ? "Monthly searches"
+                        : list
+                          ? "Source"
+                          : "Intent"}
+                </span>
+                <span className="extra">
+                  {home
+                    ? "Published"
+                    : gsc
+                      ? "Clicks"
+                      : report
+                        ? "Ad competition"
+                        : "Market"}
+                </span>
+                {gsc && <span>Position</span>}
+                <span />
+              </div>
+              {busy ? (
+                <div className="empty" role="status">
+                  Getting searches from Google…
+                </div>
+              ) : !visible.length ? (
+                <div className="empty">
+                  {list && !saved.length
+                    ? "Bookmark a keyword to keep it here."
+                    : "No matching keywords."}
+                  <button onClick={filter ? () => filterBy("") : start}>
+                    {filter ? "Clear filter" : "Explore keywords"}
+                  </button>
+                </div>
+              ) : (
+                visible.slice(0, limit).map((r, i) => {
+                  const pinned = saved.some((x) => id(x) === id(r)),
+                    value = number(r.traffic);
+                  return (
+                    <div key={id(r) + i} className="row">
+                      <span className="index">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <button className="term" onClick={() => show(r)}>
+                        {r.term}
+                      </button>
+                      <span className="metric">
+                        {home ? (
+                          <>
+                            {r.traffic || "—"}
+                            <b
+                              style={{
+                                width:
+                                  Math.max(
+                                    3,
+                                    Math.round(
+                                      76 *
+                                        Math.sqrt(
+                                          value / number(rows[0]?.traffic),
+                                        ),
+                                    ),
+                                  ) + "px",
+                              }}
+                            />
+                          </>
+                        ) : gsc ? (
+                          r.impressions?.toLocaleString()
+                        ) : report ? (
+                          r.volume
+                        ) : list ? (
+                          r.source
+                        ) : (
+                          intent(r.term)
+                        )}
+                      </span>
+                      <span className="extra">
+                        {home
+                          ? new Date(r.date!).toLocaleString("en", {
+                              month: "short",
+                              day: "numeric",
+                              hour: "numeric",
+                              minute: "2-digit",
+                            })
+                          : gsc
+                            ? r.clicks?.toLocaleString()
+                            : report
+                              ? r.competition || "—"
+                              : r.geo
+                                ? names.of(r.geo)
+                                : "Imported"}
+                      </span>
+                      {gsc && <span>{r.position}</span>}
+                      <span className="actions">
+                        <button
+                          aria-label={(pinned ? "Remove " : "Save ") + r.term}
+                          onClick={() => toggle(r)}
+                        >
+                          <Bookmark fill={pinned ? "#0c9676" : "none"} />
+                        </button>
+                        <button
+                          aria-label={"Details for " + r.term}
+                          onClick={() => show(r)}
+                        >
+                          <ChevronRight />
+                        </button>
+                      </span>
+                    </div>
+                  );
+                })
+              )}
             </div>
-            <div className="bg-white rounded-[3.5rem] p-10 md:p-20 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.08)] border border-slate-100">
-              <FAQItem 
-                question="What is RankKV?" 
-                answer={<><strong>RankKV</strong> is a free keyword research tool that lets you check <strong>keyword search volume</strong>, trends, and related long-tail keywords across Google, YouTube, TikTok, Amazon, and more — instantly and without an account.</>}
-              />
-              <FAQItem 
-                question="Is RankKV really free?" 
-                answer={<><strong>Yes.</strong> RankKV is 100% free forever, with no signup required. You can generate thousands of keyword suggestions and check search volume instantly.</>}
-              />
-              <FAQItem 
-                question="How does RankKV work?" 
-                answer={<>RankKV collects <strong>real-time keyword data</strong> from multiple platforms. Enter any topic, and it generates <strong>long-tail keywords</strong>, search volume metrics, and trend insights to help you optimize content, ads, or product listings.</>}
-              />
-              <FAQItem 
-                question="Which platforms does RankKV cover?" 
-                answer={<>RankKV supports <strong>Google, YouTube, TikTok, Instagram, Pinterest, Amazon, eBay, App Store, Play Store</strong>, and more — giving you <strong>multi-platform keyword intelligence</strong> in one place.</>}
-              />
-              <FAQItem 
-                question="Who should use RankKV?" 
-                answer={<>RankKV is perfect for <strong>marketers, content creators, business owners, e-commerce sellers, app developers</strong>, and anyone who wants to discover what people are searching for online.</>}
-              />
-              <FAQItem 
-                question="Can I export keywords from RankKV?" 
-                answer={<><strong>Yes.</strong> Our tool allows exporting large keyword datasets in <strong>CSV</strong> for SEO, PPC, or content strategy purposes. Free users can still view and analyze results instantly.</>}
-              />
-            </div>
+            {limit < visible.length && (
+              <button className="more" onClick={() => more(limit + 50)}>
+                Show more
+                <ChevronDown />
+              </button>
+            )}
+            <footer>
+              RankKV <a href="/guides.html">SEO guides</a>
+              <a
+                href="https://trends.google.com/trending"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Google Trends ↗
+              </a>
+            </footer>
+          </main>
+        </>
+      )}
+      {upload && (
+        <Modal close={() => open(false)}>
+          <FileUp />
+          <h2>Import keyword data</h2>
+          <p>
+            Choose an English export. Files are processed in this browser. Only
+            bookmarked rows are saved on this device.
+          </p>
+          <a
+            href="https://search.google.com/search-console/performance/search-analytics"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Google Search Console ↗
+          </a>
+          <p>
+            Open Performance → Search results → Export → CSV. Select the ZIP or
+            Queries.csv.
+          </p>
+          <a
+            href="https://ads.google.com/home/tools/keyword-planner/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Google Keyword Planner ↗
+          </a>
+          <p>Download keyword ideas as CSV with average monthly searches.</p>
+          <input
+            aria-label="Upload report"
+            type="file"
+            accept=".csv,.zip,.tsv"
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              e.target.value = "";
+              try {
+                remember(await readFile(f));
+                file(f.name);
+                open(false);
+                go("report");
+              } catch (err) {
+                fail(String(err));
+              }
+            }}
+          />
+          {error && <p role="alert">{error}</p>}
+        </Modal>
+      )}
+      {detail && (
+        <Modal close={() => show(undefined)}>
+          <small>
+            {detail.source} {detail.geo && " · " + names.of(detail.geo)}
+          </small>
+          <h2>{detail.term}</h2>
+          <p>
+            {detail.traffic
+              ? "Approximate trend traffic: " +
+                detail.traffic +
+                " · " +
+                new Date(detail.date!).toLocaleString()
+              : detail.position
+                ? "Average position " +
+                  detail.position +
+                  " · " +
+                  detail.clicks +
+                  " clicks · " +
+                  detail.impressions +
+                  " impressions · " +
+                  (
+                    (100 * detail.clicks!) /
+                    Math.max(detail.impressions!, 1)
+                  ).toFixed(2) +
+                  "% CTR"
+                : detail.volume
+                  ? "Average monthly searches: " + detail.volume
+                  : "Suggested by Google. Monthly volume has not been measured."}
+          </p>
+          <strong>What to do next</strong>
+          <p>{advise(detail)}</p>
+          <div className="links">
+            <a
+              target="_blank"
+              rel="noreferrer"
+              href={
+                "https://www.google.com/search?q=" +
+                encodeURIComponent(detail.term) +
+                "&gl=" +
+                (detail.geo || geo)
+              }
+            >
+              Search results ↗
+            </a>
+            <a
+              target="_blank"
+              rel="noreferrer"
+              href={
+                "https://trends.google.com/trends/explore?geo=" +
+                (detail.geo || geo) +
+                "&q=" +
+                encodeURIComponent(detail.term)
+              }
+            >
+              Trend history ↗
+            </a>
           </div>
-        </section>
-      </main>
-
-      <Footer onLegalClick={setActiveLegalDoc} onResourceClick={setActiveResourceDoc} />
-      
-      <LegalModal type={activeLegalDoc} onClose={() => setActiveLegalDoc(null)} />
-      <ResourceModal type={activeResourceDoc} onClose={() => setActiveResourceDoc(null)} />
-    </div>
+          <button
+            className="primary"
+            onClick={() => {
+              country(detail.geo || geo);
+              run(detail.term);
+            }}
+          >
+            Explore related keywords <ArrowUpRight />
+          </button>
+        </Modal>
+      )}
+    </>
   );
-};
-
-export default App;
+}

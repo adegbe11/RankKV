@@ -1,20 +1,21 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# RankKV
+Free keyword research. No subscription, account, model key or paid data API required.
 
-# Run and deploy your AI Studio app
+## Run
+Use Node 22+, npm ci, npm run dev. For production testing run npm run build followed by npm run preview -- --host 127.0.0.1 --port 4297. In another terminal run node test.mjs with Chrome installed. The test fetches real feeds and imports synthetic local reports. Screenshots are saved in the parent directory.
 
-This contains everything you need to run your app locally.
+## Deployment
+Run npm run build then npm start on Node 22+ (default localhost:4299). Use server.mjs for the complete toolkit. Page analysis uses Node DNS and HTTPS, pins validated public IPv4 addresses and checks redirects. The optional Worker configuration handles only trends and autocomplete, without page analysis. Apply per-client rate limits at the edge before public release. Run node studio-test.mjs with the Vite server on port 4298. Vite dev and preview have middleware. Bare static hosting cannot serve /api/ideas or /api/trends. wrangler.json proposes a separate unbound Worker, with public preview disabled. Validate the existing production bindings, rate limits, acceptable use of upstream data and hosting allowances before assigning any production routes. The separate current sitemap handler must be updated for the guide URLs on release.
 
-View your app in AI Studio: https://ai.studio/apps/drive/1k9ut1fZWEEKVr4oFgPCZD9lE5bif1zzP
+## Sources and privacy
+Google Trends RSS provides approximate traffic for individual trends, not monthly keyword volume. Google autocomplete provides English ideas for the selected market with four seed variations. These public feeds may change, rate-limit or omit markets. The server sends the query and selected country to Google. In-memory cache lasts five minutes for trends and thirty for suggestions. No synthetic fallback. Avoid confidential search terms.
+Search Console query ZIP/CSV or Keyword Planner CSV data is processed in the browser. Bookmarking stores the selected row locally. Export produces a CSV for the filtered list. Different sources have different columns. No Google account linkage. The old AI and pricing components are unused.
 
-## Run Locally
+## Research decisions
+- https://help.ahrefs.com/en/articles/2138010-what-is-the-difference-between-traffic-potential-and-search-volume-in-keywords-explorer — separate demand from possible visits.
+- https://www.semrush.com/kb/1434-how-is-personal-keyword-difficulty-calculated — a domain matters. Use its own positions instead of fabricating difficulty.
+- https://docs.surferseo.com/en/articles/9182497-content-audit — prioritize existing queries with impressions and room to improve.
+- https://developers.google.com/webmaster-tools/v1/searchanalytics/query — Search Console metrics.
+- https://github.com/fiftyone/openseo — open-source platform reviewed for comparison. No source copied.
+- https://dataforseo.com/pricing/keywords-data/google-ads — excluded paid lookups to keep this release free.
 
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
