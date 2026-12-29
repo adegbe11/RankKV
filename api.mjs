@@ -3,7 +3,15 @@ const cache = new Map();
 async function read(url, ttl) {
   const old = cache.get(url);
   if (old?.until > Date.now()) return old.value;
-  const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
+  const res = await fetch(url, {
+    headers: {
+      Accept: url.includes("trending/rss")
+        ? "application/rss+xml, application/xml"
+        : "*/*",
+      "User-Agent": "RankKV/1.0 (https://www.rankkv.com/)",
+    },
+    signal: AbortSignal.timeout(7000),
+  });
   if (!res.ok) throw Error("Source unavailable");
   const value = await res.text();
   if (cache.size >= 400) cache.delete(cache.keys().next().value);

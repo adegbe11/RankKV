@@ -19,3 +19,6 @@ Search Console query ZIP/CSV or Keyword Planner CSV data is processed in the bro
 - https://github.com/fiftyone/openseo — open-source platform reviewed for comparison. No source copied.
 - https://dataforseo.com/pricing/keywords-data/google-ads — excluded paid lookups to keep this release free.
 
+
+## Cloudflare Pages production
+Run node snapshot.mjs and npm run build:pages. Direct-upload dist as a Pages advanced-mode project. edge.mjs handles API routes and static assets. If Trends is unavailable, the UI labels the last build snapshot with its timestamp. Refresh the snapshot on release. No Git integration or Vercel functions are needed for Pages.

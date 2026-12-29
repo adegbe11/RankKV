@@ -230,6 +230,12 @@ export default function App() {
         if (home)
           items.sort((a: Row, b: Row) => number(b.traffic) - number(a.traffic));
         data(items);
+        if (d.snapshot)
+          note(
+            "Live feed unavailable. Google Trends snapshot from " +
+              new Date(d.snapshot).toLocaleString() +
+              ".",
+          );
         if (d.partial)
           note(
             "Some suggestion requests were unavailable. Showing the responses received.",
@@ -420,7 +426,7 @@ export default function App() {
                   {home ? (
                     <>
                       <TrendingUp className="rise" />
-                      Trending now{" "}
+                      {notice ? "Search trends" : "Trending now"}{" "}
                       <small>
                         <i />
                         Google Trends
@@ -438,7 +444,7 @@ export default function App() {
                 </h2>
                 <p>
                   {home
-                    ? "Recent searches in " +
+                    ? "Searches in " +
                       names.of(geo) +
                       " · Approximate traffic, not monthly volume"
                     : ideas
